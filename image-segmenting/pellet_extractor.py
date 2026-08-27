@@ -231,7 +231,7 @@ def measure_pellet(img_bgr, valid_mask, space="all", background_gray=None):
     # Simple redness contrast: how much red exceeds the avg of green+blue.
     out["red_dominance"] = R - (G + B) / 2.0
 
-    # Grayscale MGV baseline (the paper's metric) for cross-comparison only.
+    # Grayscale MGV baseline for cross-comparison only.
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)[valid_mask]
     gray_mean = float(gray.mean())
     out["gray_mean"] = gray_mean
