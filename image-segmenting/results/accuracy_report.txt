@@ -1,0 +1,70 @@
+======================================================================
+ACCURACY REPORT: RAW vs. BACKGROUND-NORMALIZED a*
+======================================================================
+
+Matched 184 tube(s): {'negative': 44, 'low': 100, 'high': 40}
+
+  negative   n= 44  a* mean= -1.377  sd= 1.397
+  low        n=100  a* mean= +1.587  sd= 2.171
+  high       n= 40  a* mean=+17.046  sd= 6.564
+
+----------------------------------------------------------------------
+1. OVERALL 3-CLASS ACCURACY (negative / low / high)  [RAW]
+----------------------------------------------------------------------
+  In-sample accuracy      : 87.0%   (thresholds: a*<-0.78=negative, -0.78<=a*<6.28=low, a*>=6.28=high)
+  Leave-one-out accuracy  : 87.0%   <- honest out-of-sample estimate
+
+----------------------------------------------------------------------
+2. BINARY ACCURACY (any target [low+high] vs. negative)  [RAW]
+----------------------------------------------------------------------
+  In-sample accuracy      : 88.0%   (a* >= -0.78 -> positive)
+  Leave-one-out accuracy  : 88.0%   <- honest out-of-sample estimate
+
+----------------------------------------------------------------------
+3. PAIRWISE ACCURACY (hardest / most clinically relevant boundaries)  [RAW]
+----------------------------------------------------------------------
+       low vs negative: single-sample acc=84.7%  LOO acc=84.7%  |  Welch p=4.17e-17  Cohen's d=1.51
+      high vs negative: single-sample acc=100.0%  LOO acc=100.0%  |  Welch p=7.24e-21  Cohen's d=3.97
+      high vs low     : single-sample acc=98.6%  LOO acc=98.6%  |  Welch p=3.92e-18  Cohen's d=3.92
+
+One-way ANOVA across all 3 tiers [RAW]: F=351.0  p=5.13e-63
+
+######################################################################
+NORMALIZED a* (tube RGB / background RGB, rescaled)
+######################################################################
+  negative   n= 44  a* mean= -0.243  sd= 0.904
+  low        n=100  a* mean= +1.956  sd= 1.551
+  high       n= 40  a* mean=+16.064  sd= 6.241
+
+----------------------------------------------------------------------
+1. OVERALL 3-CLASS ACCURACY (negative / low / high)  [NORMALIZED]
+----------------------------------------------------------------------
+  In-sample accuracy      : 90.8%   (thresholds: a*<0.36=negative, 0.36<=a*<6.96=low, a*>=6.96=high)
+  Leave-one-out accuracy  : 88.6%   <- honest out-of-sample estimate
+
+----------------------------------------------------------------------
+2. BINARY ACCURACY (any target [low+high] vs. negative)  [NORMALIZED]
+----------------------------------------------------------------------
+  In-sample accuracy      : 91.3%   (a* >= 0.36 -> positive)
+  Leave-one-out accuracy  : 89.1%   <- honest out-of-sample estimate
+
+----------------------------------------------------------------------
+3. PAIRWISE ACCURACY (hardest / most clinically relevant boundaries)  [NORMALIZED]
+----------------------------------------------------------------------
+       low vs negative: single-sample acc=88.9%  LOO acc=86.1%  |  Welch p=1.85e-19  Cohen's d=1.58
+      high vs negative: single-sample acc=100.0%  LOO acc=98.8%  |  Welch p=1.87e-19  Cohen's d=3.75
+      high vs low     : single-sample acc=99.3%  LOO acc=99.3%  |  Welch p=2.47e-17  Cohen's d=3.95
+
+One-way ANOVA across all 3 tiers [NORMALIZED]: F=352.8  p=3.57e-63
+
+======================================================================
+BEFORE vs AFTER NORMALIZATION -- SUMMARY
+======================================================================
+  3-class LOO accuracy            : raw=87.0%  normalized=88.6%  (+1.6%)
+  binary LOO accuracy             : raw=88.0%  normalized=89.1%  (+1.1%)
+  low-vs-negative LOO accuracy    : raw=84.7%  normalized=86.1%  (+1.4%)
+======================================================================
+
+NOTE: 'In-sample' accuracy is optimistic (threshold fit and scored on
+the same data). 'Leave-one-out' accuracy is the honest, defensible
+number for a poster/paper -- report that one as your headline figure.

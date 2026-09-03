@@ -54,7 +54,7 @@ def ensure_checkpoint():
         with st.spinner("Downloading model weights (first run only)…"):
             urllib.request.urlretrieve(MOBILE_SAM_URL, MOBILE_SAM_CKPT)
 
-st.set_page_config(page_title="Assay Demo", layout="wide")
+st.set_page_config(page_title="ChromaShield Assay Demo", page_icon="🔬", layout="centered")
 
 
 # ---- MODEL (load once, cache across reruns) -------------------------------
@@ -95,14 +95,14 @@ def overlay(img_bgr, mask, color=(0, 0, 255), alpha=0.45):
 
 
 # ---- UI -------------------------------------------------------------------
-st.title("HPV Colorimetric Assay")
-st.caption("Portable-diagnostics proof of concept — upload a tube photo to get "
-           "an automated concentration-tier readout (high / low / negative) "
-           "from the a\\* colour channel.")
-st.warning("**Research demonstration only.** Not a validated diagnostic device. "
-           "The classification threshold is fit in-sample on a small pilot set.")
+st.title("🔬 ChromaShield Assay")
+st.caption("Upload a tube photo → automated high / low / negative readout.")
+with st.expander("⚠️ Research demonstration only", expanded=False):
+    st.caption("Not a validated diagnostic device. Classification thresholds "
+              "are fit on a small pilot dataset.")
 
-uploaded = st.file_uploader("Upload a tube image", type=["jpg", "jpeg", "png"])
+uploaded = st.file_uploader("Upload a tube image", type=["jpg", "jpeg", "png"],
+                            label_visibility="collapsed")
 
 if uploaded is not None:
     data = np.frombuffer(uploaded.read(), np.uint8)
@@ -122,50 +122,48 @@ if uploaded is not None:
     a_val = res["a"]
     # Three-tier call from a*.
     if a_val >= HIGH_CUT:
-        tier, tier_desc = "Positive - HIGH", "high concentration (~100 nM range)"
+        tier, tier_desc = "HIGH", "~100 nM range"
     elif a_val >= LOW_CUT:
-        tier, tier_desc = "Positive - LOW", "low concentration (100 pM – 10 nM range)"
+        tier, tier_desc = "LOW", "100 pM – 10 nM range"
     else:
         tier, tier_desc = "NEGATIVE", "no target detected"
     near_lowneg = abs(a_val - LOW_CUT) < BORDERLINE_MARGIN
 
-    col1, col2 = st.columns([1, 1])
-    with col1:
-        st.subheader("Detected tube + measured region")
-        vis = overlay(img_bgr, res["tube_mask"], (0, 200, 0), 0.25)
-        vis = overlay(vis, res["roi_mask"], (0, 0, 255), 0.5)
-        st.image(cv2.cvtColor(vis, cv2.COLOR_BGR2RGB), use_container_width=True)
+    # Result badge FIRST -- the answer, front and center, no scrolling needed.
+    if tier == "HIGH":
+        st.success(f"**HIGH**  ·  {tier_desc}  ·  a\\* = {a_val:.2f}")
+    elif tier == "LOW":
+        st.warning(f"**LOW**  ·  {tier_desc}  ·  a\\* = {a_val:.2f}", icon="🟡")
+    else:
+        st.info(f"**NEGATIVE**  ·  {tier_desc}  ·  a\\* = {a_val:.2f}")
 
-    with col2:
-        st.subheader("Result")
-        if tier == "Positive - HIGH":
-            st.success(f"### Positive - HIGH\n{tier_desc}\n\na\\* = {a_val:.2f}  (≥ {HIGH_CUT})")
-        elif tier == "Positive - LOW":
-            st.warning(f"### Positive - LOW\n{tier_desc}\n\na\\* = {a_val:.2f}  "
-                       f"({LOW_CUT} ≤ a\\* < {HIGH_CUT})", icon="🟡")
-        else:
-            st.info(f"### NEGATIVE\n{tier_desc}\n\na\\* = {a_val:.2f}  (< {LOW_CUT})")
+    # Compact image, capped width so it doesn't dominate a phone screen.
+    vis = overlay(img_bgr, res["tube_mask"], (0, 200, 0), 0.25)
+    vis = overlay(vis, res["roi_mask"], (0, 0, 255), 0.5)
+    st.image(cv2.cvtColor(vis, cv2.COLOR_BGR2RGB), width=280)
 
-        # Confidence signalling: the low/negative boundary is the uncertain one.
-        if near_lowneg:
-            st.warning("a\\* sits near the low/negative boundary — this call is "
-                       "uncertain. The low-vs-negative distinction is the least "
-                       "reliable part of the assay (~93% at single-tube level).",
-                       icon="⚖️")
-        if not res["reliable"]:
-            st.warning("ROI is small — the measured region may not have captured "
-                       "the pool well. Interpret with caution.", icon="🔍")
+    # Compact metric row instead of a multi-row table.
+    c1, c2, c3 = st.columns(3)
+    c1.metric("a* (green–red)", f"{a_val:.2f}")
+    c2.metric("L* (light)", f"{res['L']:.1f}")
+    c3.metric("b* (blue–yellow)", f"{res['b']:.2f}")
 
-        st.markdown("**Colour channels**")
-        st.table({
-            "channel": ["a* (green–red)", "L* (lightness)", "b* (blue–yellow)",
-                        "ROI pixels"],
-            "value": [f"{a_val:.2f}", f"{res['L']:.1f}", f"{res['b']:.2f}",
-                      f"{res['roi_px']}"],
-        })
-        st.caption("Higher a\\* = redder supernatant = more target. Tiers: "
-                   "HIGH (~100 nM) is cleanly separated; LOW pools 100 pM–10 nM "
-                   "(not resolved within); the LOW/NEGATIVE boundary is the "
-                   "least certain. Thresholds from pilot batches; re-validate.")
+    # Any caution flags collapsed into one line, expandable if needed.
+    flags = []
+    if near_lowneg:
+        flags.append("a\\* is near the low/negative boundary — this call is uncertain.")
+    if not res["reliable"]:
+        flags.append("ROI is small — the measured region may not have captured the pool well.")
+    if flags:
+        with st.expander("⚖️ " + str(len(flags)) + " flag(s) on this result"):
+            for f in flags:
+                st.caption(f)
+
+    with st.expander("Details"):
+        st.caption(f"ROI pixels: {res['roi_px']}")
+        st.caption("Higher a\\* = redder supernatant = more target. HIGH is cleanly "
+                  "separated; LOW pools 100 pM–10 nM (not resolved within it); the "
+                  "LOW/NEGATIVE boundary is the least certain. Thresholds from pilot "
+                  "batches — re-validate before clinical use.")
 else:
-    st.info("Upload a tube photo to begin.")
+    st.info("⬆️ Upload a tube photo to begin.")
